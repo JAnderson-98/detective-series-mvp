@@ -1,0 +1,102 @@
+{
+  "case_id": "spark-001",
+  "neighbourhood": "Lakeview City Library",
+  "title": "The Missing Spark Trophy",
+  "season": 1,
+  "episode": 1,
+  "difficulty": "Intermediate",
+  "max_score": 1000,
+  "features_covered": ["SQL Queries", "Catalog Browsing", "Genie / AI Assistant"],
+  "briefing": {
+    "headline": "URGENT: The Golden Spark Trophy Has Been Stolen",
+    "narrative": "The 'Golden Spark' trophy, awarded annually to Lakeview City's best Data Engineer, has been stolen from the City Library. The alarm was triggered at approximately 8 PM on October 14, 2023. Multiple witnesses reported seeing the thief flee the scene on a lime green scooter. With hundreds of residents in the city database, dozens of scooter registrations, and a web of financial transactions to untangle, this won't be a simple case. Your mission: sift through the evidence, follow the trail, and bring the culprit to justice.",
+    "chief_says": "This isn't just a theft, detective. That trophy means everything to this city. Witnesses saw a lime green scooter fleeing the scene, heading toward K-Means Karaoke. Start with the police report, then work through the witness statements. But I have a feeling there's more to this than meets the eye. When you catch the thief, don't stop digging — someone may have put them up to it."
+  },
+  "suspects": [
+    {"name": "Jeremy Bower", "role": "Local resident, scooter enthusiast", "motive": "Known to frequent the library after hours. Recently had a dispute with event organisers."},
+    {"name": "Tyler Al-Fayed", "role": "Neighbourhood mechanic, scooter collector", "motive": "Was spotted near the library that evening. Has connections to the local trading scene."},
+    {"name": "Reed Hartman", "role": "Retired librarian, scooter owner", "motive": "Has publicly criticised the trophy ceremony. Still has old keys to restricted library areas."},
+    {"name": "Arthur Data", "role": "Wealthy tech executive, city benefactor", "motive": "Has been making unusually large financial transfers recently. Known to be highly competitive."}
+  ],
+  "phases": [
+    {
+      "phase_id": 1,
+      "label": "Find the Thief",
+      "correct_suspect": "Jeremy Bower",
+      "wrong_suspect_feedback": {
+        "Tyler Al-Fayed": "Close — Tyler owns a lime green scooter and was at K-Means Karaoke. But check his scooter MODEL against the witness statement. It doesn't match the Turbo 2000.",
+        "Reed Hartman": "Reed owns the right scooter, but check his alibi. Where was he on the night of the theft? The event_checkins table tells a different story.",
+        "Arthur Data": "Arthur wasn't anywhere near the scene. There's no physical evidence linking him to the theft directly. Look for someone who was actually there."
+      },
+      "solution_explanation": "Jeremy Bower was identified through cross-referencing scooter licenses (lime green Turbo 2000), event check-ins (present at K-Means Karaoke on 2023-10-14), and witness testimony matching his description.",
+      "transition_message": "Jeremy confesses: 'Okay! I took the trophy! But I was hired. Someone transferred 50,000 coins to my account yesterday. Search my financial records!' Follow the money trail to uncover the true mastermind."
+    },
+    {
+      "phase_id": 2,
+      "label": "Find the Mastermind",
+      "correct_suspect": "Arthur Data",
+      "wrong_suspect_feedback": {
+        "Jeremy Bower": "Jeremy is the thief, but he already confessed he was hired. Who PAID him?",
+        "Tyler Al-Fayed": "Tyler has no financial connection to Jeremy. Check the financial_transactions table for large payments to Jeremy.",
+        "Reed Hartman": "Reed has no financial link to the crime. Look for who sent Jeremy 50,000 coins."
+      },
+      "solution_explanation": "Arthur Data transferred exactly 50,000 coins to Jeremy Bower on 2023-10-13, the day before the theft. The transaction was labelled 'Consulting Fee' — a clear cover for hiring Jeremy to steal the trophy. Arthur's motive: he lost the trophy to a rival last year and wanted revenge."
+    }
+  ],
+  "correct_suspect": "Jeremy Bower",
+  "solution_explanation": "Jeremy Bower stole the trophy, but was hired by Arthur Data who paid him 50,000 coins.",
+  "investigation_steps": [
+    {
+      "step_id": 1,
+      "title": "Read the Police Report",
+      "instruction": "Start by reviewing the challenge_reports table for the incident on 2023-10-14. What happened, and what clues does the initial report give us?",
+      "hint": "Try: SELECT * FROM challenge_reports WHERE date = '2023-10-14'",
+      "success_criteria": "Player has queried challenge_reports",
+      "reveal": "The police report confirms: the Golden Spark Trophy was stolen from the Library at approximately 8 PM. The suspect fled on a green scooter. Let's find witnesses who saw more."
+    },
+    {
+      "step_id": 2,
+      "title": "Gather Witness Statements",
+      "instruction": "Search the witness_interviews table for any statements mentioning a 'green scooter' or the theft. What details can the witnesses provide about the suspect's vehicle?",
+      "hint": "Try: SELECT person_id, transcript FROM witness_interviews WHERE transcript ILIKE '%green scooter%'",
+      "success_criteria": "Player has found witness statements",
+      "reveal": "Witnesses confirm the thief was riding a Lime Green scooter, specifically a Turbo 2000 model, and was heading toward K-Means Karaoke. Now we have three key facts: lime green colour, Turbo 2000 model, and the suspect was heading to K-Means Karaoke."
+    },
+    {
+      "step_id": 3,
+      "title": "Track Down the Scooter",
+      "instruction": "We know the suspect rode a Lime Green Turbo 2000. Search the scooter_licenses table to find all residents who own a matching scooter. How many matches do we get?",
+      "hint": "Try: SELECT l.license_id, l.plate_number, r.name, r.person_id FROM scooter_licenses l JOIN lakeview_residents r ON l.license_id = r.license_id WHERE l.scooter_color = 'Lime Green' AND l.scooter_model = 'Turbo 2000'",
+      "success_criteria": "Player has identified lime green Turbo 2000 owners",
+      "reveal": "We've narrowed it down to just a few residents with Lime Green Turbo 2000 scooters. But which one was near the crime scene? We need to cross-reference with event check-ins to place someone at the right location."
+    },
+    {
+      "step_id": 4,
+      "title": "Place the Suspect at the Scene",
+      "instruction": "The witnesses said the thief was heading to K-Means Karaoke. Cross-reference our scooter matches with the event_checkins table to find who was checked in at K-Means Karaoke on 2023-10-14. This should give us our thief.",
+      "hint": "Try joining all three tables: SELECT r.name, r.person_id, l.scooter_color, l.scooter_model FROM lakeview_residents r JOIN scooter_licenses l ON r.license_id = l.license_id JOIN event_checkins e ON r.person_id = e.person_id WHERE l.scooter_color = 'Lime Green' AND l.scooter_model = 'Turbo 2000' AND e.event_name = 'K-Means Karaoke' AND e.date = '2023-10-14'",
+      "success_criteria": "Player has identified Jeremy Bower",
+      "reveal": "The evidence points directly to Jeremy Bower — he owns a Lime Green Turbo 2000 and was checked into K-Means Karaoke on the night of the theft. Time to make an accusation!"
+    }
+  ],
+  "phase_2_steps": [
+    {
+      "step_id": 5,
+      "title": "Follow the Money",
+      "instruction": "Jeremy says he was paid 50,000 coins to steal the trophy. Search the financial_transactions table for any large payments made TO Jeremy Bower (person_id 9999) around the date of the theft. Who hired him?",
+      "hint": "Try: SELECT sender.name AS payer, t.amount, t.date, t.description FROM financial_transactions t JOIN lakeview_residents sender ON t.sender_id = sender.person_id JOIN lakeview_residents receiver ON t.receiver_id = receiver.person_id WHERE receiver.name = 'Jeremy Bower' AND t.amount >= 10000",
+      "success_criteria": "Player has found Arthur Data's payment",
+      "reveal": "There it is — Arthur Data transferred exactly 50,000 coins to Jeremy Bower on 2023-10-13, disguised as a 'Consulting Fee'. Arthur lost the trophy to a rival last year and hired Jeremy to steal it. Case closed — make your final accusation!"
+    }
+  ],
+  "data_generation": {
+    "tables": [
+      {"name": "lakeview_residents", "row_count": 5000},
+      {"name": "scooter_licenses", "row_count": 4000},
+      {"name": "event_checkins", "row_count": 5000},
+      {"name": "financial_transactions", "row_count": 8000},
+      {"name": "witness_interviews", "row_count": 10},
+      {"name": "challenge_reports", "row_count": 1}
+    ]
+  }
+}

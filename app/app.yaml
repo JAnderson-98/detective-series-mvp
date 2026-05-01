@@ -1,0 +1,17 @@
+command:
+  - uvicorn
+  - main:app
+  - --host
+  - 0.0.0.0
+  - --port
+  - 8000
+
+env:
+  - name: GLOBAL_LEADERBOARD_URL
+    value: "https://detective-leaderboard-v2-production.up.railway.app"
+  # Unique identifier for this deployment. Used by the global leaderboard to
+  # distinguish between different workspace installations.
+  # DEPLOYMENT_ID is auto-detected from the workspace at runtime (workspace_id).
+  # Uncomment and set a value to override for named events:
+  # - name: DEPLOYMENT_ID
+  #   value: "summit-emea-2025"
