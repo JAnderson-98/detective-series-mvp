@@ -1,0 +1,91 @@
+{
+  "case_id": "lurgy-003",
+  "neighbourhood": "Photon General Hospital",
+  "title": "The Lakeview Lurgy",
+  "season": 1,
+  "episode": 3,
+  "difficulty": "Intermediate",
+  "max_score": 1000,
+  "features_covered": ["SQL Queries", "Catalog Browsing", "Genie / AI Assistant"],
+  "briefing": {
+    "headline": "URGENT: Mysterious Illness Outbreak Linked to Local Food Market",
+    "narrative": "Twelve patients have been admitted to Photon General Hospital with acute gastrointestinal distress over the past 48 hours. All twelve attended the Lakeview Makers Market on March 9, 2024. Dr. Adaeze Okonkwo suspects foodborne contamination but needs to identify the responsible vendor before more people fall ill. Once the source is found, the hospital also needs to determine how many patients qualify for an experimental treatment trial. Your mission: cross-reference patient records, vendor attendance, and health inspections to find the contaminated food source — then build the trial cohort.",
+    "chief_says": "People are getting sick, detective, and we need answers fast. Twelve patients, all at the same market, all with the same symptoms. But they didn't all eat at the same stalls — or did they? Cross-reference who ate where and find the one vendor that connects every single patient. Then help Dr. Okonkwo figure out which patients qualify for the vaccine trial. Time is of the essence."
+  },
+  "suspects": [
+    {"name": "Marcy's Meatball Stand", "role": "Food vendor V007, selling beef and pork meatball subs", "motive": "Recent health inspection flagged temperature control concerns. A popular stall with high foot traffic."},
+    {"name": "Punjab Palace Curry", "role": "Food vendor V004, serving chicken tikka and lamb curry", "motive": "One of the busiest stalls at the market with long queues. Uses a shared prep area with other vendors."},
+    {"name": "Luigi's Lakeview Pasta", "role": "Food vendor V002, offering fresh pasta dishes", "motive": "Had a minor health code violation last year. Sources ingredients from a new local supplier."},
+    {"name": "The Data Drip Cafe", "role": "Food vendor V005, serving coffee, smoothies, and baked goods", "motive": "Brand new vendor at the market — first time operating at this location. No prior inspection history."}
+  ],
+  "phases": [
+    {
+      "phase_id": 1,
+      "label": "Identify the Contaminated Vendor",
+      "correct_suspect": "Marcy's Meatball Stand",
+      "wrong_suspect_feedback": {
+        "Punjab Palace Curry": "Punjab Palace was visited by 7 of the 12 sick patients — a strong correlation, but not all 12. The contaminated vendor must be the ONE stall that every single sick patient visited. Keep narrowing down.",
+        "Luigi's Lakeview Pasta": "Luigi's was visited by only 5 of the 12 sick patients. That's not enough to explain a universal outbreak. Look for the vendor that ALL 12 patients have in common.",
+        "The Data Drip Cafe": "The Data Drip Cafe was visited by only 4 of 12 sick patients. While they're new and uninspected, the data doesn't support them as the source. Find the vendor visited by all 12."
+      },
+      "solution_explanation": "Marcy's Meatball Stand (V007) was the only vendor visited by all 12 sick patients. Cross-referencing event_attendance with symptom_reports confirmed that every patient who fell ill had eaten at Marcy's. The vendor health inspection revealed a 'Conditional Pass' with a temperature control advisory — the likely cause of the contamination.",
+      "transition_message": "Marcy's Meatball Stand has been shut down and samples sent to the lab. But Dr. Okonkwo needs your help with one more thing: an experimental vaccine trial is recruiting patients from this outbreak. Can you determine how many patients are eligible?"
+    },
+    {
+      "phase_id": 2,
+      "label": "Determine Trial Eligibility",
+      "phase_type": "number",
+      "correct_answer": 8,
+      "prompt": "How many patients are eligible for the vaccine trial? Criteria: patient must be sick (has a symptom report), attended the Makers Market, aged 40-75, AND has no autoimmune condition.",
+      "wrong_answer_feedback": "That's not the right count. Remember the criteria: the patient must (1) have a symptom report, (2) have attended the market, (3) be aged 40-75, and (4) have no autoimmune condition. Double-check your filters.",
+      "solution_explanation": "Of the 12 sick patients, 8 meet all trial criteria: they have symptom reports, attended the Makers Market on March 9, are aged 40-75, and do not have an autoimmune condition. The 4 excluded patients were either outside the age range or had autoimmune conditions that disqualified them."
+    }
+  ],
+  "correct_suspect": "Marcy's Meatball Stand",
+  "solution_explanation": "Marcy's Meatball Stand was the contamination source (visited by all 12 sick patients), and 8 patients qualified for the vaccine trial based on age, illness status, and autoimmune screening.",
+  "investigation_steps": [
+    {
+      "step_id": 1,
+      "title": "Check the Symptom Timeline",
+      "instruction": "Start by examining the symptom_reports table. When did patients start reporting symptoms, and what are they experiencing? Look for patterns in the onset dates.",
+      "hint": "Try: SELECT patient_id, report_date, symptoms, severity FROM symptom_reports ORDER BY report_date",
+      "success_criteria": "Player has queried symptom_reports and noticed the clustering around March 10-11",
+      "reveal": "All 12 symptom reports cluster around March 10-11, 2024 — roughly 24-48 hours after the Lakeview Makers Market on March 9. The symptoms are consistent: nausea, vomiting, abdominal cramps, and diarrhea. This strongly suggests a common foodborne exposure at the market. Now let's confirm the market connection."
+    },
+    {
+      "step_id": 2,
+      "title": "Find the Common Thread",
+      "instruction": "We suspect the market is the link. Check the event_attendance table to confirm that all sick patients attended the Lakeview Makers Market on March 9, 2024. How many of our 12 patients were there?",
+      "hint": "Try: SELECT ea.patient_id, p.name, ea.event_name, ea.event_date FROM event_attendance ea JOIN patients p ON ea.patient_id = p.patient_id WHERE ea.event_name = 'Lakeview Makers Market' AND ea.event_date = '2024-03-09' AND ea.patient_id IN (SELECT patient_id FROM symptom_reports)",
+      "success_criteria": "Player has confirmed all 12 sick patients attended the market",
+      "reveal": "Confirmed — all 12 sick patients attended the Lakeview Makers Market on March 9. But they visited different vendor stalls. To find the contamination source, we need to identify the ONE vendor that every single sick patient visited."
+    },
+    {
+      "step_id": 3,
+      "title": "Narrow the Suspects",
+      "instruction": "Cross-reference the event_attendance table with symptom_reports to find which vendor was visited by ALL 12 sick patients. Count how many sick patients visited each vendor and look for the one with a count of 12.",
+      "hint": "Try: SELECT ea.vendor_id, fv.vendor_name, COUNT(DISTINCT ea.patient_id) as sick_visitors FROM event_attendance ea JOIN symptom_reports sr ON ea.patient_id = sr.patient_id JOIN food_vendors fv ON ea.vendor_id = fv.vendor_id WHERE ea.event_name = 'Lakeview Makers Market' GROUP BY ea.vendor_id, fv.vendor_name ORDER BY sick_visitors DESC",
+      "success_criteria": "Player has identified Marcy's Meatball Stand as the only vendor visited by all 12",
+      "reveal": "There it is — Marcy's Meatball Stand (V007) is the only vendor visited by all 12 sick patients. Punjab Palace Curry comes close with 7, but Marcy's is the universal link. A quick check of vendor_health_inspections shows Marcy's received a 'Conditional Pass' with a temperature control advisory — the smoking gun. Time to make your accusation!"
+    }
+  ],
+  "phase_2_steps": [
+    {
+      "step_id": 4,
+      "title": "Build the Trial Cohort",
+      "instruction": "Dr. Okonkwo needs to know how many patients qualify for the experimental vaccine trial. The criteria are: (1) patient is sick (has a symptom report), (2) attended the Makers Market, (3) aged 40-75, and (4) does NOT have an autoimmune condition. Query the patients table joined with symptom_reports to find the eligible count.",
+      "hint": "Try: SELECT p.patient_id, p.name, p.age, p.has_autoimmune_condition FROM patients p JOIN symptom_reports sr ON p.patient_id = sr.patient_id WHERE p.age BETWEEN 40 AND 75 AND p.has_autoimmune_condition = false",
+      "success_criteria": "Player has determined that 8 patients are eligible",
+      "reveal": "The query reveals 8 eligible patients: they are sick (have symptom reports), attended the market, are between 40 and 75 years old, and have no autoimmune conditions. The 4 excluded patients were either too young, too old, or had autoimmune conditions. Enter your answer to complete the case!"
+    }
+  ],
+  "data_generation": {
+    "tables": [
+      {"name": "patients", "row_count": 15},
+      {"name": "symptom_reports", "row_count": 12},
+      {"name": "food_vendors", "row_count": 6},
+      {"name": "event_attendance", "row_count": 40},
+      {"name": "vendor_health_inspections", "row_count": 6}
+    ]
+  }
+}

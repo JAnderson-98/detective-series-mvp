@@ -1,0 +1,15 @@
+.git/
+.databricks/
+.github/
+.pytest_cache/
+__pycache__/
+app/frontend/
+tests/
+scripts/
+*.db
+conftest.py
+pytest.ini
+manifest.yaml
+SECURITY.md
+SDR_SUBMISSION.md
+deploy.sh

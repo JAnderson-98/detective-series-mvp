@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Python
+*.pyc
+__pycache__/
+.pytest_cache/
+
+# Databricks
+.databricks/
+
+# OS
+.DS_Store
+
+# Local data
+leaderboard.db
+
+# Build artifacts
+frontend_build/
+/frontend_dist/
+*.dbc
+
+# Dev snapshots
+screenshot-*.png
+snapshot-*.txt
+api-case-response.json

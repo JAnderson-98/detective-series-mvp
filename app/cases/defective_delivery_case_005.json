@@ -1,0 +1,88 @@
+{
+  "case_id": "defective-005",
+  "neighbourhood": "Pipeline Plant",
+  "title": "The Defective Delivery",
+  "season": 1,
+  "episode": 5,
+  "difficulty": "Advanced",
+  "max_score": 1000,
+  "features_covered": ["SQL Queries", "Catalog Browsing", "Genie / AI Assistant"],
+  "briefing": {
+    "headline": "URGENT: Mass Product Recall — Defective SmartSensor Pro Units",
+    "narrative": "MegaMart Industrial has returned batch LC-7741 — 47 out of 200 SmartSensor Pro units failed in the field. The failure mode is voltage instability under sustained load. The problem: our QC records show that batch passed every check with green lights across the board. Something changed in February that standard tests didn't catch. Your mission: find what changed, which supplier is responsible, and critically, how many other batches used the same materials so we can get ahead of the next round of returns.",
+    "chief_says": "This one's technical, detective. A component supplier swap went under the radar and now we've got defective products in the field. You'll need to trace the supply chain — from defect reports back through component usage to find which supplier introduced the faulty part. And don't stop there — we need to know how many other batches are at risk before more returns come in."
+  },
+  "suspects": [
+    {"name": "CapTech Industries", "role": "Established capacitor supplier since 2019", "motive": "Long-standing supplier with recent price increase negotiations."},
+    {"name": "Volt-X Components", "role": "New component supplier, onboarded January 2024", "motive": "Offered lower-cost alternative capacitors. Recently onboarded with minimal track record."},
+    {"name": "PrecisionParts Co.", "role": "Microcontroller supplier", "motive": "Supplies critical MCU components. Recent firmware update could affect voltage regulation."},
+    {"name": "SteelCore Fabrications", "role": "Chassis frame supplier", "motive": "New chassis design could theoretically affect heat dissipation and component performance."}
+  ],
+  "phases": [
+    {
+      "phase_id": 1,
+      "label": "Flag the Supplier",
+      "correct_suspect": "Volt-X Components",
+      "wrong_suspect_feedback": {
+        "CapTech Industries": "CapTech have been supplying capacitors reliably since 2019. Check the onboarded date in component_suppliers and look for who was recently brought on — and when the defective batch was produced.",
+        "PrecisionParts Co.": "PrecisionParts supply microcontrollers, not capacitors. The defect is voltage instability — narrow your component search to the Capacitor component type.",
+        "SteelCore Fabrications": "SteelCore supply chassis frames — the defect is a voltage failure, which points to electronic components. Filter by component_type = 'Capacitor'."
+      },
+      "solution_explanation": "Volt-X Components was onboarded in January 2024 as a lower-cost alternative to CapTech Industries. Their MicroCap C3 capacitor passes standard QC voltage checks but fails under sustained load. All February batches using Volt-X capacitors are affected.",
+      "transition_message": "Good work identifying the supplier! But we're not done yet. Batch LC-7741 is already recalled, but how many OTHER batches used the same Volt-X capacitors? We need to issue recall notices before more returns come in."
+    },
+    {
+      "phase_id": 2,
+      "label": "Issue the Recall",
+      "phase_type": "number",
+      "correct_answer": 3,
+      "prompt": "How many additional batches (excluding LC-7741 which is already recalled) used Volt-X Components capacitors and need to be recalled?",
+      "wrong_answer_feedback": "Check your count carefully. Join component_usage to components and component_suppliers, filter for Volt-X Components capacitors, and use COUNT(DISTINCT batch_id) — but make sure to exclude LC-7741 which is already recalled.",
+      "solution_explanation": "Three additional batches — LC-7739, LC-7740, and LC-7742 — all used Volt-X MicroCap C3 capacitors and need to be recalled. Recall notices have been issued to Delta Logistics Ltd, Northgate Distribution, and Lakeview Direct Retail. Production has been switched back to CapTech Industries."
+    }
+  ],
+  "correct_suspect": "Volt-X Components",
+  "solution_explanation": "Volt-X Components was onboarded in January 2024 as a lower-cost capacitor supplier. Their MicroCap C3 capacitor passes standard QC but fails under sustained load. Three additional batches beyond the already-recalled LC-7741 used Volt-X capacitors and need recall notices issued.",
+  "investigation_steps": [
+    {
+      "step_id": 1,
+      "title": "Isolate the Problem Batch",
+      "instruction": "Start by calculating the defect rate for each batch. Join defect_reports to batches and calculate (units_returned / quantity_produced) * 100 as the defect rate. Which batch stands out?",
+      "hint": "Try: SELECT b.batch_id, b.production_date, b.destination, d.units_returned, b.quantity_produced, ROUND((d.units_returned * 100.0 / b.quantity_produced), 1) as defect_rate FROM batches b JOIN defect_reports d ON b.batch_id = d.batch_id ORDER BY defect_rate DESC",
+      "reveal": "Batch LC-7741 has a 23.5% defect rate — catastrophically higher than the other batches which only have cosmetic issues (0.2-0.6%). This batch was produced on 2024-02-16. Something changed around that time."
+    },
+    {
+      "step_id": 2,
+      "title": "What Changed in February?",
+      "instruction": "Compare the components used in January batches versus February batches. Join component_usage to components and component_suppliers, filtering for capacitors specifically. Did the capacitor supplier change?",
+      "hint": "Try: SELECT b.batch_id, b.production_date, c.component_name, cs.supplier_name FROM batches b JOIN component_usage cu ON b.batch_id = cu.batch_id JOIN components c ON cu.component_id = c.component_id JOIN component_suppliers cs ON c.supplier_id = cs.supplier_id WHERE c.component_type = 'Capacitor' ORDER BY b.production_date",
+      "reveal": "There's the smoking gun! January batches all used CapTech Industries' StabCap 47uF Capacitor. But from February onwards, production switched to Volt-X Components' MicroCap C3 Capacitor. The timing matches the defect window exactly."
+    },
+    {
+      "step_id": 3,
+      "title": "Check the Supplier's Credentials",
+      "instruction": "Pull the supplier profile for the suspect. When were they onboarded? Cross-reference with when their components first appeared in production. Does the timeline match the defects?",
+      "hint": "Try: SELECT cs.supplier_name, cs.onboarded, cs.location, MIN(b.production_date) as first_used_in_batch FROM component_suppliers cs JOIN components c ON cs.supplier_id = c.supplier_id JOIN component_usage cu ON c.component_id = cu.component_id JOIN batches b ON cu.batch_id = b.batch_id WHERE c.component_type = 'Capacitor' GROUP BY cs.supplier_name, cs.onboarded, cs.location",
+      "reveal": "Volt-X Components was onboarded just weeks before their capacitors entered production. CapTech has been reliable since 2019, but Volt-X's cheaper MicroCap C3 was swapped in from February. The defects started immediately. Time to flag the supplier."
+    }
+  ],
+  "phase_2_steps": [
+    {
+      "step_id": 4,
+      "title": "Scope the Recall",
+      "instruction": "LC-7741 is already recalled, but how many other batches used Volt-X capacitors? Find all batches that used a capacitor from Volt-X Components, exclude the already-recalled LC-7741, and count them.",
+      "hint": "Try: SELECT DISTINCT b.batch_id, b.production_date, b.destination, b.quantity_shipped FROM batches b JOIN component_usage cu ON b.batch_id = cu.batch_id JOIN components c ON cu.component_id = c.component_id JOIN component_suppliers cs ON c.supplier_id = cs.supplier_id WHERE cs.supplier_name = 'Volt-X Components' AND c.component_type = 'Capacitor' AND b.batch_id != 'LC-7741'",
+      "reveal": "Three additional batches — LC-7739, LC-7740, and LC-7742 — all used Volt-X capacitors. That's 1,470 units in the field that could fail. Submit your count to issue the recall."
+    }
+  ],
+  "data_generation": {
+    "tables": [
+      {"name": "component_suppliers", "row_count": 5},
+      {"name": "components", "row_count": 6},
+      {"name": "batches", "row_count": 8},
+      {"name": "component_usage", "row_count": 40},
+      {"name": "production_runs", "row_count": 8},
+      {"name": "defect_reports", "row_count": 4}
+    ]
+  }
+}

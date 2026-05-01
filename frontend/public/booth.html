@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detective Series — Live Leaderboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #FF3621;
+      --secondary: #0B2026;
+      --gold: #FFB800;
+      --silver: #A0A0A0;
+      --bronze: #CD7F32;
+      --bg-warm: #F9F7F4;
+      --bg-card: #FFFFFF;
+      --text-primary: #0B2026;
+      --text-secondary: #666666;
+      --text-muted: #9E9E9E;
+      --detective-accent: #D4874E;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-warm);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 32px 40px;
+    }
+
+    /* --- Header --- */
+    .booth-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .booth-header h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 40px;
+      color: var(--secondary);
+    }
+    .booth-header h1 span { color: var(--primary); }
+    .booth-header p {
+      color: var(--text-secondary);
+      font-size: 16px;
+      margin-top: 4px;
+    }
+
+    /* --- Stats Row --- */
+    .stats-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 20px 32px;
+      text-align: center;
+      min-width: 160px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .stat-card.highlight .stat-value { color: var(--primary); }
+    .stat-card.gold .stat-value { color: var(--gold); }
+
+    /* --- Podium --- */
+    .podium {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 32px;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .podium-place {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      max-width: 200px;
+    }
+    .podium-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 20px;
+      color: white;
+      margin-bottom: 8px;
+    }
+    .podium-place.first .podium-avatar { width: 68px; height: 68px; font-size: 24px; background: linear-gradient(135deg, #FFB800, #FF8C00); }
+    .podium-place.second .podium-avatar { background: linear-gradient(135deg, #C0C0C0, #888); }
+    .podium-place.third .podium-avatar { background: linear-gradient(135deg, #CD7F32, #A0522D); }
+    .podium-name {
+      font-weight: 700;
+      font-size: 15px;
+      text-align: center;
+      margin-bottom: 4px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .podium-score {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 22px;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .podium-place.first .podium-score { font-size: 28px; }
+    .podium-bar {
+      width: 100%;
+      border-radius: 8px 8px 0 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 12px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 28px;
+      color: white;
+    }
+    .podium-place.first .podium-bar {
+      height: 120px;
+      background: linear-gradient(180deg, #FFB800, #FF8C00);
+    }
+    .podium-place.second .podium-bar {
+      height: 90px;
+      background: linear-gradient(180deg, #C0C0C0, #999);
+    }
+    .podium-place.third .podium-bar {
+      height: 65px;
+      background: linear-gradient(180deg, #CD7F32, #A0522D);
+    }
+    .podium-empty {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 24px;
+      font-size: 15px;
+    }
+
+    /* --- Layout --- */
+    .booth-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* --- Panels --- */
+    .panel {
+      background: var(--bg-card);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #f0ede8;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-filter {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      padding: 4px 12px;
+      border-radius: 8px;
+      border: 1px solid #e0ddd8;
+      background: var(--bg-warm);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .panel-filter:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+    /* --- Leaderboard Table --- */
+    .lb-col-headers {
+      display: flex;
+      align-items: center;
+      padding: 8px 24px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid #f0ede8;
+    }
+    .lb-col-rank { width: 36px; flex-shrink: 0; }
+    .lb-col-name { flex: 1; margin-left: 16px; }
+    .lb-col-cases { width: 60px; text-align: center; }
+    .lb-col-hints { width: 50px; text-align: center; }
+    .lb-col-score { width: 70px; text-align: right; }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 24px;
+      border-bottom: 1px solid #f7f5f2;
+    }
+    .lb-row:last-child { border-bottom: none; }
+    .lb-rank {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      background: #f0ede8;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .lb-rank.gold { background: linear-gradient(135deg, #FFB800, #FF8C00); color: white; }
+    .lb-rank.silver { background: linear-gradient(135deg, #C0C0C0, #A0A0A0); color: white; }
+    .lb-rank.bronze { background: linear-gradient(135deg, #CD7F32, #A0522D); color: white; }
+    .lb-name {
+      flex: 1;
+      margin-left: 16px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .lb-cases {
+      width: 60px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .lb-hints {
+      width: 50px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .lb-score {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--primary);
+      width: 70px;
+      text-align: right;
+    }
+    .lb-stars {
+      margin-left: 6px;
+      color: var(--gold);
+      font-size: 12px;
+    }
+    .lb-empty {
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    /* --- Activity Feed --- */
+    .feed-item {
+      padding: 14px 24px;
+      border-bottom: 1px solid #f7f5f2;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .feed-item:last-child { border-bottom: none; }
+    .feed-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+    .feed-dot.first-try { background: var(--gold); }
+    .feed-text {
+      flex: 1;
+      font-size: 14px;
+    }
+    .feed-text strong { font-weight: 600; }
+    .feed-score {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .feed-time {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-width: 50px;
+      text-align: right;
+    }
+    .feed-empty {
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    /* --- Case Breakdown --- */
+    .case-bar-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 24px;
+      gap: 12px;
+    }
+    .case-bar-label {
+      width: 140px;
+      font-size: 13px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .case-bar-track {
+      flex: 1;
+      height: 24px;
+      background: #f0ede8;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .case-bar-fill {
+      height: 100%;
+      border-radius: 12px;
+      transition: width 1s ease;
+    }
+    .case-bar-count {
+      width: 36px;
+      text-align: right;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    /* --- Pulse animation for live indicator --- */
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fee;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-top: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    /* --- Responsive --- */
+    @media (max-width: 800px) {
+      .booth-content { grid-template-columns: 1fr; }
+      .stats-row { flex-wrap: wrap; }
+      .podium { gap: 8px; }
+      body { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="booth-header">
+    <h1>Databricks <span>Detective Series</span></h1>
+    <p>Lakeview City — Live Event Leaderboard</p>
+    <div class="live-badge"><div class="live-dot"></div> Live</div>
+  </div>
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card highlight"><div class="stat-value" id="stat-players">0</div><div class="stat-label">Detectives</div></div>
+    <div class="stat-card"><div class="stat-value" id="stat-solves">0</div><div class="stat-label">Cases Solved</div></div>
+    <div class="stat-card gold"><div class="stat-value" id="stat-first-try">0</div><div class="stat-label">First-Try Solves</div></div>
+  </div>
+
+  <!-- Podium -->
+  <div id="podium" class="podium"></div>
+
+  <div class="booth-content">
+    <!-- Leaderboard -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>Top Detectives</span>
+        <select class="panel-filter" id="case-filter" onchange="onFilterChange()">
+          <option value="all">All Cases</option>
+          <option value="spark-001">Spark Trophy</option>
+          <option value="impostor-002">Impostor Account</option>
+          <option value="lurgy-003">Lakeview Lurgy</option>
+          <option value="short-004">Short Changed</option>
+          <option value="defective-005">Defective Delivery</option>
+        </select>
+      </div>
+      <div class="lb-col-headers">
+        <span class="lb-col-rank">#</span>
+        <span class="lb-col-name">Detective</span>
+        <span class="lb-col-cases">Cases</span>
+        <span class="lb-col-hints">Hints</span>
+        <span class="lb-col-score">Points</span>
+      </div>
+      <div id="leaderboard"></div>
+    </div>
+
+    <!-- Right column -->
+    <div style="display:flex;flex-direction:column;gap:24px;">
+      <!-- Recent Activity -->
+      <div class="panel">
+        <div class="panel-header">Recent Activity</div>
+        <div id="activity-feed"></div>
+      </div>
+
+      <!-- Case Breakdown -->
+      <div class="panel">
+        <div class="panel-header">Cases Breakdown</div>
+        <div id="case-breakdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CASE_NAMES = {
+      'spark-001': 'Spark Trophy',
+      'impostor-002': 'Impostor Account',
+      'lurgy-003': 'Lakeview Lurgy',
+      'short-004': 'Short Changed',
+      'defective-005': 'Defective Delivery',
+    }
+    const CASE_COLORS = {
+      'spark-001': '#D4874E',
+      'impostor-002': '#5C9BD4',
+      'lurgy-003': '#00A972',
+      'short-004': '#E8734A',
+      'defective-005': '#8B5CF6',
+    }
+
+    let currentFilter = 'all'
+
+    function timeAgo(ts) {
+      if (!ts) return ''
+      // Handle ISO timestamps with or without timezone offset/Z suffix
+      let d = new Date(ts)
+      // If no timezone info, assume UTC
+      if (!ts.endsWith('Z') && !ts.includes('+') && !/\d{2}:\d{2}$/.test(ts.slice(-6))) {
+        d = new Date(ts + 'Z')
+      }
+      if (isNaN(d.getTime())) return ''
+      const diff = Math.floor((Date.now() - d.getTime()) / 1000)
+      if (diff < 0) return 'just now'
+      if (diff < 60) return 'just now'
+      if (diff < 3600) return Math.floor(diff / 60) + 'm ago'
+      if (diff < 86400) return Math.floor(diff / 3600) + 'h ago'
+      return Math.floor(diff / 86400) + 'd ago'
+    }
+
+    function initials(name) {
+      return (name || '?').split(/\s+/).map(w => w[0]).join('').toUpperCase().slice(0, 2)
+    }
+
+    function renderPodium(data) {
+      const el = document.getElementById('podium')
+      if (!data || data.length === 0) {
+        el.innerHTML = '<div class="podium-empty">Podium awaits its first detectives...</div>'
+        return
+      }
+      const places = [
+        { idx: 1, cls: 'second', label: '2nd' },
+        { idx: 0, cls: 'first', label: '1st' },
+        { idx: 2, cls: 'third', label: '3rd' },
+      ]
+      el.innerHTML = places.map(p => {
+        const d = data[p.idx]
+        if (!d) return `<div class="podium-place ${p.cls}"><div class="podium-bar">${p.label}</div></div>`
+        return `<div class="podium-place ${p.cls}">
+          <div class="podium-avatar">${initials(d.display_name)}</div>
+          <div class="podium-name">${d.display_name}</div>
+          <div class="podium-score">${d.total_score} pts</div>
+          <div class="podium-bar">${p.label}</div>
+        </div>`
+      }).join('')
+    }
+
+    function renderLeaderboard(data) {
+      const el = document.getElementById('leaderboard')
+      if (!data || data.length === 0) {
+        el.innerHTML = '<div class="lb-empty">No detectives on the board yet. Be the first!</div>'
+        return
+      }
+      el.innerHTML = data.slice(0, 10).map((p, i) => {
+        const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : ''
+        const stars = p.first_try_cases
+          ? p.first_try_cases.split(',').filter(Boolean).map(() => '&#9733;').join('')
+          : ''
+        return `<div class="lb-row">
+          <div class="lb-rank ${rankClass}">${i + 1}</div>
+          <div class="lb-name">${p.display_name}${stars ? '<span class="lb-stars">' + stars + '</span>' : ''}</div>
+          <div class="lb-cases">${p.cases_solved || 0}</div>
+          <div class="lb-hints">${p.hints_used || 0}</div>
+          <div class="lb-score">${p.total_score}</div>
+        </div>`
+      }).join('')
+    }
+
+    function renderActivity(recent) {
+      const el = document.getElementById('activity-feed')
+      if (!recent || recent.length === 0) {
+        el.innerHTML = '<div class="feed-empty">Waiting for the first case to be solved...</div>'
+        return
+      }
+      el.innerHTML = recent.slice(0, 8).map(r => {
+        const caseName = CASE_NAMES[r.case_id] || r.case_id
+        return `<div class="feed-item">
+          <div class="feed-dot ${r.first_try ? 'first-try' : ''}"></div>
+          <div class="feed-text"><strong>${r.player_name}</strong> solved ${caseName}${r.first_try ? ' <span style="color:#FFB800;font-weight:600;">&#9733; First try!</span>' : ''}</div>
+          <div class="feed-score">${r.score}</div>
+          <div class="feed-time">${timeAgo(r.submitted_at)}</div>
+        </div>`
+      }).join('')
+    }
+
+    function renderCaseBreakdown(cases) {
+      const el = document.getElementById('case-breakdown')
+      const allIds = Object.keys(CASE_NAMES)
+      const maxCount = Math.max(1, ...allIds.map(id => cases[id] || 0))
+      el.innerHTML = allIds.map(id => {
+        const count = cases[id] || 0
+        const pct = (count / maxCount) * 100
+        return `<div class="case-bar-row">
+          <div class="case-bar-label" style="color:${CASE_COLORS[id]}">${CASE_NAMES[id]}</div>
+          <div class="case-bar-track">
+            <div class="case-bar-fill" style="width:${pct}%;background:${CASE_COLORS[id]}"></div>
+          </div>
+          <div class="case-bar-count">${count}</div>
+        </div>`
+      }).join('')
+    }
+
+    function onFilterChange() {
+      currentFilter = document.getElementById('case-filter').value
+      refresh()
+    }
+
+    async function refresh() {
+      try {
+        const lbParam = currentFilter !== 'all' ? `?case_id=${currentFilter}` : ''
+        const [lbRes, statsRes] = await Promise.all([
+          fetch('/api/leaderboard' + lbParam).then(r => r.json()),
+          fetch('/api/stats').then(r => r.json()),
+        ])
+
+        document.getElementById('stat-players').textContent = statsRes.total_players || 0
+        document.getElementById('stat-solves').textContent = statsRes.total_solves || 0
+        document.getElementById('stat-first-try').textContent = statsRes.first_try_solves || 0
+
+        renderPodium(lbRes.leaderboard)
+        renderLeaderboard(lbRes.leaderboard)
+        renderActivity(statsRes.recent_solves)
+        renderCaseBreakdown(statsRes.cases || {})
+      } catch (e) {
+        console.error('Refresh error:', e)
+      }
+    }
+
+    // Initial load + auto-refresh every 10 seconds
+    refresh()
+    setInterval(refresh, 10000)
+  </script>
+</body>
+</html>

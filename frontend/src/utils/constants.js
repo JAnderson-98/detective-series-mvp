@@ -1,0 +1,1 @@
+export const CHART_COLORS = ['#FF3621', '#0B2026', '#D4874E', '#00A972', '#5C9BD4', '#E8734A', '#8B5CF6', '#F59E0B']

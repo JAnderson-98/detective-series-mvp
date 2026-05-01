@@ -1,0 +1,72 @@
+{
+  "case_id": "impostor-002",
+  "neighbourhood": "Delta Vaults Bank",
+  "title": "The Impostor Account",
+  "season": 1,
+  "episode": 2,
+  "difficulty": "Intermediate",
+  "max_score": 1000,
+  "features_covered": ["SQL Queries", "Catalog Browsing", "Genie / AI Assistant"],
+  "briefing": {
+    "headline": "URGENT: Unauthorized Spending Detected on a Customer Account",
+    "narrative": "Nigel Payne (C001), a loyal Delta Vaults Bank customer since 2019, has reported unauthorized spending on his account beginning February 14, 2024. His February statement shows purchases at steakhouses, hardware stores, and sports shops — completely out of character for a bookish vegan who frequents organic groceries and bookshops. The bank's fraud team flagged the account on February 28, but the damage was already done. Your mission: trace the suspicious transactions, identify the rogue device, and unmask the impostor draining Nigel's account.",
+    "chief_says": "This one smells like identity fraud, detective. Nigel swears he hasn't changed his habits — he's been buying lentils and paperbacks for years. Suddenly his account is racking up bills at The Tomahawk Grill and ProSport Gear? Something doesn't add up. Start with the fraud alert, profile the spending, and trace the device. Find me the impostor."
+  },
+  "suspects": [
+    {"name": "Roland Fink", "role": "Bank customer C047, lives two streets from Nigel", "motive": "Has a history of financial difficulties. Lives in close proximity to the victim."},
+    {"name": "Elena Torres", "role": "Delta Vaults Bank teller, handles account transfers", "motive": "Recently reprimanded for policy violations. Handles sensitive customer transactions daily."},
+    {"name": "Marcus Webb", "role": "Nigel's next-door neighbour, amateur tech enthusiast", "motive": "Known to be tech-savvy. Has been seen visiting Nigel's property on multiple occasions."},
+    {"name": "Sandra Liu", "role": "IT contractor, recently worked on the bank's mobile app", "motive": "Had elevated system access during a recent bank infrastructure project."}
+  ],
+  "phases": [
+    {
+      "phase_id": 1,
+      "label": "Find the Impostor",
+      "correct_suspect": "Roland Fink",
+      "wrong_suspect_feedback": {
+        "Elena Torres": "Elena had account access, but there's no evidence she initiated the transactions. The suspicious purchases came from a specific device — trace that device to find who else uses it.",
+        "Marcus Webb": "Marcus knows Nigel, but his device fingerprint doesn't match the one used for the fraudulent transactions. Check which device made the suspicious purchases and who else logs in with it.",
+        "Sandra Liu": "Sandra had system access during the upgrade, but the unauthorized transactions use a specific consumer device, not a backend exploit. Look at the device_logins table to trace DEV_2277."
+      },
+      "solution_explanation": "Roland Fink was identified by tracing the suspicious transactions on Nigel's account (ACC001) to device DEV_2277. Cross-referencing device_logins revealed that DEV_2277 is normally associated with account ACC047, which belongs to Roland Fink (C047). Roland's own transaction history on ACC047 shows the same merchants — steakhouses, hardware stores, and sports shops — confirming he is the impostor who gained access to Nigel's account."
+    }
+  ],
+  "correct_suspect": "Roland Fink",
+  "solution_explanation": "Roland Fink (C047) used his own device (DEV_2277) to make unauthorized purchases on Nigel Payne's account (ACC001). The device trail and matching spending patterns across both accounts conclusively identify Roland as the impostor.",
+  "investigation_steps": [
+    {
+      "step_id": 1,
+      "title": "Read the Fraud Alert",
+      "instruction": "Start by reviewing the fraud_alerts table for any alerts on Nigel Payne's account (ACC001). What triggered the investigation?",
+      "hint": "Try: SELECT * FROM fraud_alerts WHERE account_id = 'ACC001'",
+      "success_criteria": "Player has queried fraud_alerts for ACC001",
+      "reveal": "The fraud alert confirms: ACC001 was flagged on 2024-02-28 for an unusual spending pattern. The description notes a sudden shift to high-value purchases at merchants Nigel has never visited. Time to dig into the transactions themselves."
+    },
+    {
+      "step_id": 2,
+      "title": "Profile the Spending",
+      "instruction": "Compare Nigel's normal transactions with the suspicious ones on account ACC001. Look at the transactions table — what changed after February 14? Pay attention to the merchant categories, amounts, and especially the device_id column.",
+      "hint": "Try: SELECT txn_id, merchant_id, amount, txn_date, device_id, is_suspicious FROM transactions WHERE account_id = 'ACC001' ORDER BY txn_date",
+      "success_criteria": "Player has identified the two spending patterns and device DEV_2277",
+      "reveal": "Clear as day — Nigel's normal transactions are small purchases at Green Bean Organics, Page Turner's Bookshop, and Velvet Vine Vegan, all from device DEV_8847. But starting February 14, a new device (DEV_2277) appears on his account, making large purchases at The Tomahawk Grill, Hardware Hub, and ProSport Gear. That device is the key — let's trace it."
+    },
+    {
+      "step_id": 3,
+      "title": "Trace the Device",
+      "instruction": "Device DEV_2277 made all the suspicious transactions. Search the device_logins table to find which other account normally uses DEV_2277. Then cross-reference with the customers table to identify the person behind that account.",
+      "hint": "Try: SELECT dl.account_id, dl.device_id, c.customer_id, c.name FROM device_logins dl JOIN accounts a ON dl.account_id = a.account_id JOIN customers c ON a.customer_id = c.customer_id WHERE dl.device_id = 'DEV_2277' GROUP BY dl.account_id, dl.device_id, c.customer_id, c.name",
+      "success_criteria": "Player has identified Roland Fink via DEV_2277 and ACC047",
+      "reveal": "Device DEV_2277 is primarily registered to account ACC047, which belongs to Roland Fink (C047). Roland's own transaction history shows the exact same merchants as the suspicious purchases on Nigel's account — steakhouses, hardware stores, and sports shops. Roland used his own device to access Nigel's account and went shopping in his usual style. Time to make your accusation!"
+    }
+  ],
+  "data_generation": {
+    "tables": [
+      {"name": "merchants", "row_count": 15},
+      {"name": "customers", "row_count": 10},
+      {"name": "accounts", "row_count": 10},
+      {"name": "transactions", "row_count": 50},
+      {"name": "device_logins", "row_count": 20},
+      {"name": "fraud_alerts", "row_count": 2}
+    ]
+  }
+}

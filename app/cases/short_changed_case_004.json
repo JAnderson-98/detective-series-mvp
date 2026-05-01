@@ -1,0 +1,69 @@
+{
+  "case_id": "short-004",
+  "neighbourhood": "Marketplace Mall",
+  "title": "Short Changed",
+  "season": 1,
+  "episode": 4,
+  "difficulty": "Intermediate",
+  "max_score": 1000,
+  "features_covered": ["SQL Queries", "Catalog Browsing", "Genie / AI Assistant"],
+  "briefing": {
+    "headline": "URGENT: Marketplace Mall's Electronics Stock Doesn't Add Up",
+    "narrative": "Diane, Marketplace Mall's Head of Electronics Buying, has discovered something troubling. The mall ordered Premium Electronics, paid for Premium Electronics, but when the stock team did a physical audit, the shelves told a different story. Stock is consistently short — not by accident, but by a suspiciously consistent 12 to 15 percent on every single delivery. The system reconciles stock against purchase orders automatically, so nobody noticed until now. Your mission: find which supplier is responsible, prove the pattern, and quantify the financial impact.",
+    "chief_says": "This isn't petty theft, detective. Someone is systematically short-delivering goods and charging full price. The numbers don't lie — but you'll need to dig through purchase orders, delivery receipts, and inventory records to find out who. Start by comparing what was ordered against what was delivered. And when you find the culprit, follow the money to see just how much they've been skimming."
+  },
+  "suspects": [
+    {"name": "GadgetWorld Wholesale", "role": "Electronics supplier, Northern Region", "motive": "Large volume supplier with recent logistics restructuring."},
+    {"name": "TechStream Direct", "role": "Cables & peripherals supplier, Central Region", "motive": "Recently cut delivery staff to reduce costs."},
+    {"name": "ElectroPrime Distribution Ltd", "role": "Premium electronics supplier, Western Region", "motive": "New account manager Gary Finch has been pushing aggressive sales targets."},
+    {"name": "Spark & Byte Ltd", "role": "Budget electronics supplier, Eastern Region", "motive": "Struggling financially, with rumours of cost-cutting measures."}
+  ],
+  "phases": [
+    {
+      "phase_id": 1,
+      "label": "Identify the Supplier",
+      "correct_suspect": "ElectroPrime Distribution Ltd",
+      "wrong_suspect_feedback": {
+        "GadgetWorld Wholesale": "GadgetWorld's delivery quantities match their purchase orders exactly. Check the quantity_ordered vs quantity_received figures more carefully — group by supplier to find the real shortfall.",
+        "TechStream Direct": "TechStream deliver accurately every time. Try grouping by supplier and summing the shortfall across all orders.",
+        "Spark & Byte Ltd": "Spark & Byte are only 1 unit short across all deliveries — well within normal tolerance. Look for a supplier with a consistent, significant shortfall across multiple orders."
+      },
+      "solution_explanation": "ElectroPrime Distribution Ltd has been short-delivering Premium Electronics on every single order — consistently 12-15% below invoiced quantities, always from their Western Depot. The Mall paid full invoice price for stock that never arrived. Across all orders, 85 units went missing totalling over £14,000 in overcharges."
+    }
+  ],
+  "correct_suspect": "ElectroPrime Distribution Ltd",
+  "solution_explanation": "ElectroPrime Distribution Ltd has been short-delivering Premium Electronics on every single order — consistently 12-15% below invoiced quantities, always from their Western Depot. The Mall paid full invoice price for stock that never arrived. Across all orders, 85 units went missing totalling over £14,000 in overcharges.",
+  "investigation_steps": [
+    {
+      "step_id": 1,
+      "title": "Compare Orders vs Deliveries by Category",
+      "instruction": "Start by comparing what was ordered against what was delivered. Join the purchase_orders and delivery_receipts tables, group by product category, and calculate the shortfall. Which product category has the largest gap?",
+      "hint": "Try: SELECT p.category, SUM(po.quantity_ordered) as ordered, SUM(dr.quantity_received) as received, SUM(po.quantity_ordered) - SUM(dr.quantity_received) as shortfall FROM purchase_orders po JOIN delivery_receipts dr ON po.order_id = dr.order_id JOIN products p ON po.product_id = p.product_id GROUP BY p.category ORDER BY shortfall DESC",
+      "reveal": "Premium Electronics has by far the largest shortfall. Other categories are delivered accurately. Now we need to find which supplier is responsible for these short deliveries."
+    },
+    {
+      "step_id": 2,
+      "title": "Identify the Responsible Supplier",
+      "instruction": "The gap is in Premium Electronics. Now find who supplies it. Group the shortfall by supplier instead of category. Join to the suppliers table and calculate the shortfall percentage for each supplier.",
+      "hint": "Try: SELECT s.supplier_name, SUM(po.quantity_ordered) as ordered, SUM(dr.quantity_received) as received, SUM(po.quantity_ordered - dr.quantity_received) as shortfall, ROUND((SUM(po.quantity_ordered - dr.quantity_received) * 100.0 / SUM(po.quantity_ordered)), 1) as shortfall_pct FROM purchase_orders po JOIN delivery_receipts dr ON po.order_id = dr.order_id JOIN suppliers s ON po.supplier_id = s.supplier_id GROUP BY s.supplier_name ORDER BY shortfall DESC",
+      "reveal": "ElectroPrime Distribution Ltd stands out dramatically — they account for virtually all the missing stock. Every other supplier delivers accurately. Time to prove this is a pattern, not a one-off."
+    },
+    {
+      "step_id": 3,
+      "title": "Prove the Pattern",
+      "instruction": "Is this a one-off error or a systematic problem? Pull every individual delivery record from the suspect supplier. Compare quantity ordered vs received for each delivery, and note which depot they all ship from.",
+      "hint": "Try: SELECT dr.receipt_id, po.order_date, p.product_name, po.quantity_ordered, dr.quantity_received, (po.quantity_ordered - dr.quantity_received) as shortfall, dr.delivering_depot FROM purchase_orders po JOIN delivery_receipts dr ON po.order_id = dr.order_id JOIN products p ON po.product_id = p.product_id JOIN suppliers s ON po.supplier_id = s.supplier_id WHERE s.supplier_name = 'ElectroPrime Distribution Ltd' ORDER BY po.order_date",
+      "reveal": "Eight consecutive short deliveries, every single one from the Western Depot, each 12-15% below the invoiced amount. This is systematic, not accidental. You have enough evidence to make your accusation."
+    }
+  ],
+  "data_generation": {
+    "tables": [
+      {"name": "suppliers", "row_count": 6},
+      {"name": "products", "row_count": 12},
+      {"name": "purchase_orders", "row_count": 24},
+      {"name": "delivery_receipts", "row_count": 24},
+      {"name": "inventory_snapshots", "row_count": 12},
+      {"name": "customer_reviews", "row_count": 25}
+    ]
+  }
+}
